@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0E0E10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Fight Ready · Tracker</title>
+<style>
+  :root { --accent:#E63329; --gold:#F2C14E; --bg:#0E0E10; --card:#16161B; --line:#232327; --muted:#8A8A92; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-text-size-adjust:100%; }
+  body {
+    margin:0; background:var(--bg); color:#EDEDED;
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    padding-bottom:env(safe-area-inset-bottom,40px);
+  }
+  #app { width:100%; max-width:480px; margin:0 auto; min-height:100vh; }
+  button { touch-action:manipulation; font-family:inherit; }
+  input { font-family:inherit; }
+  input:focus { outline:2px solid var(--accent); outline-offset:1px; }
+  button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  @keyframes pop { 0%{transform:scale(.8)} 60%{transform:scale(1.12)} 100%{transform:scale(1)} }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+
+  header { padding:22px 18px 16px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,#15151a,#0E0E10); }
+  .brand { display:flex; gap:8px; align-items:baseline; }
+  .brand b { font-weight:800; font-size:30px; letter-spacing:1px; font-style:italic; font-family:'Arial Narrow',Impact,sans-serif; }
+  .brand .f { color:#fff; } .brand .r { color:var(--accent); }
+  .subtitle { font-size:12px; color:#9A9AA2; margin-top:4px; letter-spacing:1.5px; text-transform:uppercase; }
+  .headRow { display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px; }
+  .hr { font-size:11px; color:var(--gold); letter-spacing:.5px; }
+  .guideBtn { font-size:11px; font-weight:700; color:#fff; background:#26262C; border:1px solid #34343C; border-radius:8px; padding:6px 10px; cursor:pointer; white-space:nowrap; }
+  .savedNote { font-size:10px; color:var(--muted); margin-top:8px; }
+
+  .guidePanel { margin-top:12px; padding:12px; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  .guideTitle { font-size:12px; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .gRow { display:flex; gap:10px; margin-bottom:6px; align-items:baseline; }
+  .gKey { font-size:12px; font-weight:800; color:var(--accent); min-width:48px; }
+  .gVal { font-size:12px; color:#C8C8CE; line-height:1.35; }
+  .gTempo { font-size:11px; color:var(--muted); margin-top:8px; padding-top:8px; border-top:1px solid var(--line); line-height:1.4; }
+
+  .weekRow { display:flex; gap:6px; padding:12px 12px 0; }
+  .weekBtn { flex:1 1 0; min-width:0; padding:9px 2px; border:1px solid #2A2A30; background:var(--card); color:#C8C8CE; border-radius:10px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .weekBtn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .weekBtn .num { font-weight:700; font-size:14px; }
+  .weekBtn .lbl { font-size:9px; text-transform:uppercase; letter-spacing:1px; }
+
+  .dayRow { display:flex; gap:6px; padding:10px 12px 4px; }
+  .dayBtn { flex:1; min-width:0; padding:11px 0; border:1px solid #2A2A30; background:var(--card); color:#C8C8CE; border-radius:9px; cursor:pointer; font-size:13px; font-weight:600; }
+  .dayBtn.active { background:#fff; color:var(--bg); border-color:#fff; }
+
+  .progWrap { padding:8px 14px 12px; }
+  .progTop { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; }
+  .progFocus { font-size:11px; color:var(--muted); line-height:1.3; }
+  .progPct { font-size:12px; font-weight:700; color:var(--gold); white-space:nowrap; }
+  .progTrack { height:8px; background:#1E1E24; border-radius:99px; overflow:hidden; }
+  .progFill { height:100%; background:linear-gradient(90deg,var(--accent),var(--gold)); transition:width .3s ease; }
+
+  main { padding:4px 12px; }
+  .block { margin-top:14px; }
+  .blockHead { font-size:12px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--accent); padding:4px 2px 8px; border-bottom:1px solid var(--line); margin-bottom:8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .card.done { border-color:var(--accent); background:#1A1416; }
+  .cardTop { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .cardName { font-weight:700; font-size:15px; }
+  .cardRight { display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+  .cardScheme { font-size:13px; color:var(--gold); font-weight:700; white-space:nowrap; }
+  .watch { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; color:#fff; background:#26262C; border:1px solid #34343C; border-radius:7px; padding:5px 9px; text-decoration:none; white-space:nowrap; }
+  .watch:active { background:var(--accent); border-color:var(--accent); }
+  .watch svg { width:12px; height:12px; }
+  .cardNote { font-size:11px; color:var(--muted); margin-top:3px; }
+  .rpeCue { font-size:12px; color:#D9C27A; margin-top:6px; font-weight:600; }
+
+  .setRow { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:10px; }
+  .dot { flex:1 1 38px; min-width:38px; max-width:52px; height:44px; border-radius:10px; border:1px solid #34343C; background:var(--bg); color:var(--muted); font-weight:700; font-size:15px; cursor:pointer; animation:pop .2s ease; }
+  .dot.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .doneTag { flex-basis:100%; font-size:10px; font-weight:800; letter-spacing:1px; color:var(--accent); margin-top:2px; }
+
+  .exTimer { display:flex; align-items:center; gap:8px; margin-top:10px; background:var(--bg); border:1px solid #2A2A30; border-radius:9px; padding:8px; }
+  .exTimerBtn { flex:1; padding:10px 0; border:1px solid #34343C; background:#1E1E24; color:#fff; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer; }
+  .exTimerBtn.on { background:var(--accent); border-color:var(--accent); }
+  .exTimerTime { font-variant-numeric:tabular-nums; font-weight:800; font-size:18px; color:var(--gold); min-width:54px; text-align:center; }
+  .exTimerReset { padding:10px 12px; border:1px solid #34343C; background:transparent; color:var(--muted); border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; }
+
+  .inputRow { display:flex; gap:8px; margin-top:10px; }
+  .weightWrap { flex:1; position:relative; }
+  .inp { width:100%; min-width:0; padding:11px 12px; border-radius:9px; border:1px solid #2A2A30; background:var(--bg); color:#EDEDED; font-size:16px; }
+  .savedTag { position:absolute; right:8px; top:50%; transform:translateY(-50%); font-size:9px; font-weight:700; color:var(--gold); pointer-events:none; }
+  .noteInp { width:100%; margin-top:8px; padding:10px 12px; border-radius:9px; border:1px solid #2A2A30; background:var(--bg); color:#EDEDED; font-size:16px; }
+
+  .footer { text-align:center; font-size:11px; color:#5A5A62; padding:20px 8px 8px; line-height:1.5; }
+
+  .findBtn { width:100%; margin-top:10px; padding:11px 0; border:1px dashed var(--gold); background:rgba(242,193,78,.08); color:var(--gold); border-radius:9px; font-size:13px; font-weight:700; cursor:pointer; }
+  .lockedRow { display:flex; align-items:center; gap:8px; margin-top:10px; background:rgba(230,51,41,.08); border:1px solid var(--accent); border-radius:9px; padding:10px 12px; }
+  .lockedKg { font-size:18px; font-weight:800; color:#fff; }
+  .lockedLbl { font-size:11px; color:var(--muted); flex:1; }
+  .dialBtn { font-size:11px; font-weight:700; color:var(--gold); background:transparent; border:1px solid #34343C; border-radius:7px; padding:7px 10px; cursor:pointer; }
+
+  .calib { margin-top:10px; background:var(--bg); border:1px solid var(--gold); border-radius:10px; padding:14px; }
+  .calibStep { font-size:10px; font-weight:800; letter-spacing:1px; color:var(--gold); text-transform:uppercase; }
+  .calibTitle { font-size:14px; font-weight:700; margin:6px 0; line-height:1.4; }
+  .calibBody { font-size:13px; color:#C8C8CE; line-height:1.5; margin-bottom:10px; }
+  .calibBody b { color:#fff; }
+  .calibInpRow { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+  .calibInp { flex:1; min-width:0; padding:11px 12px; border-radius:9px; border:1px solid #2A2A30; background:var(--card); color:#fff; font-size:16px; }
+  .calibUnit { font-size:14px; color:var(--muted); font-weight:700; }
+  .rirGrid { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+  .rirBtn { flex:1 1 44px; min-width:44px; padding:12px 0; border:1px solid #34343C; background:var(--card); color:#EDEDED; border-radius:9px; font-weight:700; font-size:14px; cursor:pointer; }
+  .rirBtn.sel { background:var(--gold); border-color:var(--gold); color:#0E0E10; }
+  .calibVerdict { font-size:13px; line-height:1.5; padding:10px; border-radius:8px; margin-top:8px; }
+  .calibVerdict.up { background:rgba(230,51,41,.12); color:#F5B0AB; }
+  .calibVerdict.down { background:rgba(242,193,78,.12); color:var(--gold); }
+  .calibVerdict.good { background:rgba(80,200,120,.14); color:#7FE0A0; }
+  .calibActions { display:flex; gap:8px; margin-top:10px; }
+  .calibPrimary { flex:1; padding:12px 0; border:none; background:var(--accent); color:#fff; border-radius:9px; font-weight:800; font-size:14px; cursor:pointer; }
+  .calibGhost { padding:12px 14px; border:1px solid #34343C; background:transparent; color:var(--muted); border-radius:9px; font-weight:600; font-size:13px; cursor:pointer; }
+  .resetAll { margin:8px auto 0; display:block; font-size:11px; color:var(--muted); background:transparent; border:1px solid #2A2A30; border-radius:8px; padding:8px 14px; cursor:pointer; }
+
+  .restBar { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(16px + env(safe-area-inset-bottom,0px)); width:calc(100% - 24px); max-width:456px; background:var(--accent); color:#fff; border-radius:12px; padding:12px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 6px 20px rgba(0,0,0,.4); z-index:50; }
+  .restLabel { font-size:11px; font-weight:800; letter-spacing:1px; }
+  .restTime { font-variant-numeric:tabular-nums; font-weight:800; font-size:20px; flex:1; }
+  .restAdd, .restSkip { background:rgba(255,255,255,.18); border:none; color:#fff; font-weight:700; font-size:12px; padding:8px 12px; border-radius:8px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ====== PROGRAM DATA (lifted from the PDF) ======
+const PROGRAM = {
+  title: "Fight Ready",
+  subtitle: "Combat Strength Program · Month 1",
+  hrTarget: "Target HR 120–140 max",
+  weeks: [
+    {
+      week: 1,
+      days: [
+        {
+          day: 1,
+          focus: "Plyometrics · Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w1d1-p1", name: "Single Leg Tuck Jump", scheme: "2 x 5 each leg", note: "land 2 feet" },
+              { id: "w1d1-p2", name: "Single Leg Broad Jumps", scheme: "2 x 5 each leg", note: "land 2 feet" },
+              { id: "w1d1-p3", name: "Skater Jumps", scheme: "2 x 5 each leg", note: "1s pause at landing" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w1d1-s1a", name: "Goblet Squat", scheme: "4 x 8", note: "RPE 7 · 6|0|0 · HR 140–150" },
+              { id: "w1d1-s1b", name: "Band TKE (corrective)", scheme: "4 x 10 each leg" },
+              { id: "w1d1-s2a", name: "Close Grip Bench Press", scheme: "3 x 8", note: "RPE 7 · 6|0|0 · HR 140–150" },
+              { id: "w1d1-s2b", name: "5 Points of Contact (corrective)", scheme: "3 x 10" },
+              { id: "w1d1-s3a", name: "Bent Over Row", scheme: "3 x 12", note: "RPE 8 · 3|0|0 · HR 140–150" },
+              { id: "w1d1-s3b", name: "Band Pull Apart", scheme: "3 x 15" },
+              { id: "w1d1-s4", name: "Farmer Walk", scheme: "4 x 90s", note: "RPE 8 · fast pace · HR 140–150" },
+              { id: "w1d1-s5", name: "Plank", scheme: "3 x 45s", note: "RPE 6–7 · HR 130–140" },
+            ]},
+          ],
+        },
+        {
+          day: 2,
+          focus: "Plyometrics · Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w1d2-p1", name: "Box Jump", scheme: "6 x 1" },
+              { id: "w1d2-p2", name: "Seated Box Jump", scheme: "6 x 1" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w1d2-s1a", name: "Incline Bench Press", scheme: "4 x 8", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w1d2-s1b", name: "Prone Y,T,W's", scheme: "4 x 8" },
+              { id: "w1d2-s2a", name: "Weighted Pull Ups", scheme: "3 x 10", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w1d2-s2b", name: "Supine Band Pull Apart", scheme: "3 x 10" },
+              { id: "w1d2-s3a", name: "DB RDL", scheme: "4 x 8", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w1d2-s3b", name: "Walking DB Lunge", scheme: "3 x 8 each leg", note: "RPE 8 · steady · HR 140–150" },
+              { id: "w1d2-s5", name: "Suitcase Carry", scheme: "4 x 25 yards", note: "RPE 8 · HR 130–140" },
+            ]},
+          ],
+        },
+        {
+          day: 3,
+          focus: "Plyometrics · Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w1d3-p1", name: "Pogo Jumps", scheme: "2 x 10s" },
+              { id: "w1d3-p2", name: "Squat Jumps", scheme: "2 x 10s" },
+              { id: "w1d3-p3", name: "Power Skips", scheme: "4 x 10", note: "2 height · 2 distance" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w1d3-s1a", name: "Trap Bar Deadlift", scheme: "4 x 8", note: "RPE 7 · 6|0|0 · HR 140–150" },
+              { id: "w1d3-s1b", name: "Single Leg Hip Bridge (corrective)", scheme: "4 x 10 each leg" },
+              { id: "w1d3-s2a", name: "Floor Press", scheme: "3 x 8", note: "RPE 7 · 6|0|0 · HR 140–150" },
+              { id: "w1d3-s2b", name: "Y,T,W's (corrective)", scheme: "3 x 10" },
+              { id: "w1d3-s3a", name: "Weighted Pull Ups", scheme: "3 x 12", note: "RPE 7–8 · 3|0|0 · HR 140–150" },
+              { id: "w1d3-s3b", name: "Reverse Hyper (corrective)", scheme: "3 x 12" },
+              { id: "w1d3-s4", name: "Suitcase Carry", scheme: "4 x 90s", note: "RPE 8 · fast pace · HR 140–150" },
+              { id: "w1d3-s5", name: "Ab Wheel Roll Out", scheme: "3 x 12", note: "RPE 7 · HR 140" },
+            ]},
+          ],
+        },
+        {
+          day: 4,
+          focus: "Plyometrics · Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w1d4-p1", name: "MB Backwards Toss", scheme: "6 x 1" },
+              { id: "w1d4-p2", name: "MB Broad Chest Pass", scheme: "6 x 1" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w1d4-s1a", name: "Military Press", scheme: "3 x 10", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w1d4-s1b", name: "Band Face Pull", scheme: "3 x 10" },
+              { id: "w1d4-s2a", name: "Incline DB Row", scheme: "3 x 12", note: "RPE 7 · steady · HR 140–150" },
+              { id: "w1d4-s2b", name: "Incline DB Scarecrows", scheme: "3 x 10" },
+              { id: "w1d4-s3a", name: "Banded Goodmorning", scheme: "3 x 15", note: "RPE 7–8 · 6|0|0 · HR 140–150" },
+              { id: "w1d4-s3b", name: "Bird Dog", scheme: "3 x 15 each side" },
+              { id: "w1d4-s4a", name: "Low Handle Trap Bar Deadlift", scheme: "3 x 10", note: "RPE 8 · 6|0|0 · HR 140" },
+              { id: "w1d4-s4b", name: "Glute Ham Raise", scheme: "3 x 10" },
+              { id: "w1d4-s5", name: "Plank", scheme: "4 x 45s", note: "RPE 7–8 · HR 130–140" },
+            ]},
+          ],
+        },
+      ],
+    },
+    {
+      week: 2,
+      days: [
+        {
+          day: 1,
+          focus: "Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w2d1-p1", name: "Single Leg Tuck Jump", scheme: "2 x 5 each leg", note: "land 2 feet" },
+              { id: "w2d1-p2", name: "Single Leg Broad Jumps", scheme: "2 x 5 each leg", note: "land 2 feet" },
+              { id: "w2d1-p3", name: "Skater Jumps", scheme: "2 x 5 each leg", note: "1s pause at landing" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w2d1-s1a", name: "Goblet Squat", scheme: "5 x 6", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w2d1-s1b", name: "Valslide Hamstring Curl (corrective)", scheme: "5 x 10 each leg" },
+              { id: "w2d1-s2a", name: "Close Grip Bench Press", scheme: "4 x 8", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w2d1-s2b", name: "Dumbbell Scarecrows (corrective)", scheme: "4 x 10" },
+              { id: "w2d1-s3a", name: "Seal Row", scheme: "3 x 12", note: "RPE 8 · 3|0|0 · HR 140–150" },
+              { id: "w2d1-s3b", name: "Bird Dog (corrective)", scheme: "3 x 10 each" },
+              { id: "w2d1-s4", name: "Farmer Walk", scheme: "5 x 90s", note: "RPE 8 · fast pace · HR 140–150" },
+              { id: "w2d1-s5", name: "Plank", scheme: "3 x 45s", note: "RPE 7 · HR 130–140" },
+            ]},
+          ],
+        },
+        {
+          day: 2,
+          focus: "Plyometrics · Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w2d2-p1", name: "Box Jump", scheme: "6 x 1" },
+              { id: "w2d2-p2", name: "Seated Box Jump", scheme: "6 x 1" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w2d2-s1a", name: "Incline Bench Press", scheme: "5 x 6", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w2d2-s1b", name: "Prone Y,T,W's", scheme: "5 x 8" },
+              { id: "w2d2-s2a", name: "Weighted Pull Ups", scheme: "4 x 8", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w2d2-s2b", name: "Supine Band Pull Apart", scheme: "4 x 10" },
+              { id: "w2d2-s3a", name: "DB RDL", scheme: "4 x 8", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w2d2-s3b", name: "Walking DB Lunge", scheme: "3 x 8 each leg", note: "RPE 8 · steady · HR 140–150" },
+              { id: "w2d2-s5", name: "Suitcase Carry", scheme: "4 x 25 yards", note: "RPE 8 · HR 130–140" },
+            ]},
+          ],
+        },
+        {
+          day: 3,
+          focus: "Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w2d3-p1", name: "Pogo Jumps", scheme: "2 x 10s" },
+              { id: "w2d3-p2", name: "Squat Jumps", scheme: "2 x 10s" },
+              { id: "w2d3-p3", name: "Power Skips", scheme: "4 x 10", note: "2 height · 2 distance" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w2d3-s1a", name: "Trap Bar Deadlift", scheme: "5 x 5", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w2d3-s1b", name: "Band Pull Through (corrective)", scheme: "5 x 10" },
+              { id: "w2d3-s2a", name: "Floor Press", scheme: "4 x 6", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w2d3-s2b", name: "Serratus Ant. Wall Slide (corrective)", scheme: "4 x 10" },
+              { id: "w2d3-s3a", name: "DB Bent Over Row", scheme: "3 x 12", note: "RPE 8 · 3|0|0 · HR 140–150" },
+              { id: "w2d3-s3b", name: "FRC Shoulder CARs (corrective)", scheme: "3 x 3 each" },
+              { id: "w2d3-s4", name: "Suitcase Carry", scheme: "6 x 45s", note: "RPE 8 · fast pace · HR 150" },
+              { id: "w2d3-s5", name: "Ab Wheel Roll Out", scheme: "3 x 12", note: "RPE 7 · HR 130" },
+            ]},
+          ],
+        },
+        {
+          day: 4,
+          focus: "Plyometrics · Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w2d4-p1", name: "MB Backwards Toss", scheme: "6 x 1" },
+              { id: "w2d4-p2", name: "MB Broad Chest Pass", scheme: "6 x 1" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w2d4-s1a", name: "Military Press", scheme: "5 x 6", note: "RPE 8 · 6|0|0 · HR 140–150" },
+              { id: "w2d4-s1b", name: "Band Face Pull", scheme: "5 x 8" },
+              { id: "w2d4-s2a", name: "Incline DB Row", scheme: "4 x 8", note: "RPE 8 · steady · HR 140–150" },
+              { id: "w2d4-s2b", name: "Incline DB Scarecrows", scheme: "4 x 10" },
+              { id: "w2d4-s3a", name: "Banded Goodmorning", scheme: "3 x 15", note: "RPE 7–8 · 6|0|0 · HR 140–150" },
+              { id: "w2d4-s3b", name: "Bird Dog", scheme: "3 x 15 each side" },
+              { id: "w2d4-s4a", name: "Low Handle Trap Bar Deadlift", scheme: "3 x 10", note: "RPE 8 · 6|0|0 · HR 140" },
+              { id: "w2d4-s4b", name: "Glute Ham Raise", scheme: "3 x 10" },
+              { id: "w2d4-s5", name: "Plank", scheme: "4 x 45s", note: "RPE 7–8 · HR 130–140" },
+            ]},
+          ],
+        },
+      ],
+    },
+    {
+      week: 3,
+      days: [
+        {
+          day: 1,
+          focus: "Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w3d1-p1", name: "Single Leg Tuck Jump", scheme: "2 x 5 each leg", note: "land 2 feet" },
+              { id: "w3d1-p2", name: "Single Leg Broad Jumps", scheme: "2 x 5 each leg", note: "land 2 feet" },
+              { id: "w3d1-p3", name: "Skater Jumps", scheme: "2 x 5 each leg", note: "1s pause at landing" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w3d1-s1a", name: "Goblet Squat", scheme: "5 x 5", note: "RPE 9 · 0|3|0 · HR 140–150" },
+              { id: "w3d1-s1b", name: "Double Band TKE Squat (corrective)", scheme: "5 x 10" },
+              { id: "w3d1-s2a", name: "Close Grip Bench Press", scheme: "4 x 5", note: "RPE 9 · 0|3|0 · HR 140–150" },
+              { id: "w3d1-s2b", name: "Band Pull Aparts (corrective)", scheme: "4 x 10" },
+              { id: "w3d1-s3a", name: "Weighted Pull Ups", scheme: "4 x 10", note: "RPE 9 · 0|2|0 · HR 140–150" },
+              { id: "w3d1-s3b", name: "Bird Dog (corrective)", scheme: "3 x 10 each" },
+              { id: "w3d1-s4", name: "Farmer Walk", scheme: "5 x 90s", note: "RPE 9 · fast pace · HR 140–150" },
+              { id: "w3d1-s5", name: "Bear Crawl", scheme: "2 x 25 yards", note: "RPE 8 · steady · HR 140" },
+            ]},
+          ],
+        },
+        {
+          day: 2,
+          focus: "Plyometrics · Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w3d2-p1", name: "Box Jump", scheme: "6 x 1" },
+              { id: "w3d2-p2", name: "Seated Box Jump", scheme: "6 x 1" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w3d2-s1a", name: "Incline Bench Press", scheme: "5 x 5", note: "RPE 9 · 0|3|0 · HR 140–150" },
+              { id: "w3d2-s1b", name: "Prone Y,T,W's", scheme: "5 x 8" },
+              { id: "w3d2-s2a", name: "Weighted Pull Ups", scheme: "4 x 5", note: "RPE 9 · 0|3|0 · HR 140–150" },
+              { id: "w3d2-s2b", name: "Supine Band Pull Apart", scheme: "4 x 10" },
+              { id: "w3d2-s3a", name: "DB RDL", scheme: "4 x 8", note: "RPE 9 · 0|3|0 · HR 140–150" },
+              { id: "w3d2-s3b", name: "Walking DB Lunge", scheme: "3 x 8 each leg", note: "RPE 9 · steady · HR 140–150" },
+              { id: "w3d2-s5", name: "Suitcase Carry", scheme: "4 x 25 yards", note: "RPE 9 · HR 130–140" },
+            ]},
+          ],
+        },
+        {
+          day: 3,
+          focus: "Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w3d3-p1", name: "Pogo Jumps", scheme: "2 x 10s" },
+              { id: "w3d3-p2", name: "Squat Jumps", scheme: "2 x 10s" },
+              { id: "w3d3-p3", name: "Power Skips", scheme: "4 x 10", note: "2 height · 2 distance" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w3d3-s1a", name: "Trap Bar Deadlift", scheme: "5 x 5", note: "RPE 9 · 0|3|0 · HR 140–150" },
+              { id: "w3d3-s1b", name: "Single Leg Hip Bridge (corrective)", scheme: "5 x 10 each leg" },
+              { id: "w3d3-s2a", name: "Floor Press", scheme: "4 x 6", note: "RPE 9 · 0|3|0 · HR 140–150" },
+              { id: "w3d3-s2b", name: "Kettlebell Halo (corrective)", scheme: "4 x 5 each side" },
+              { id: "w3d3-s3a", name: "Seal DB Row", scheme: "3 x 12", note: "RPE 9 · 0|2|0 · HR 140" },
+              { id: "w3d3-s3b", name: "Band Face Pulls (corrective)", scheme: "3 x 20" },
+              { id: "w3d3-s4", name: "Suitcase Carry", scheme: "6 x 90s", note: "RPE 9 · fast pace · HR 150" },
+              { id: "w3d3-s5", name: "Weighted Plank", scheme: "3 x 45s", note: "RPE 8" },
+            ]},
+          ],
+        },
+        {
+          day: 4,
+          focus: "Plyometrics · Strength · Hypertrophy · Joint Integrity",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w3d4-p1", name: "MB Backwards Toss", scheme: "6 x 1" },
+              { id: "w3d4-p2", name: "MB Broad Chest Pass", scheme: "6 x 1" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w3d4-s1a", name: "Military Press", scheme: "5 x 5", note: "RPE 9 · 0|3|0 · HR 140–150" },
+              { id: "w3d4-s1b", name: "Band Face Pull", scheme: "5 x 8" },
+              { id: "w3d4-s2a", name: "Incline DB Row", scheme: "4 x 8", note: "RPE 9 · steady · HR 140–150" },
+              { id: "w3d4-s2b", name: "Incline DB Scarecrows", scheme: "4 x 10" },
+              { id: "w3d4-s3a", name: "Banded Goodmorning", scheme: "3 x 15", note: "RPE 9 · 0|3|0 · HR 140–150" },
+              { id: "w3d4-s3b", name: "Bird Dog", scheme: "3 x 15 each side" },
+              { id: "w3d4-s4a", name: "Low Handle Trap Bar Deadlift", scheme: "3 x 10", note: "RPE 9 · 0|2|0 · HR 140" },
+              { id: "w3d4-s4b", name: "Glute Ham Raise", scheme: "3 x 10" },
+              { id: "w3d4-s5", name: "Plank", scheme: "5 x 90s", note: "RPE 9 · HR 130–140" },
+            ]},
+          ],
+        },
+      ],
+    },
+    {
+      week: 4,
+      label: "Deload",
+      days: [
+        {
+          day: 1,
+          focus: "Deload",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w4d1-p1", name: "Single Leg Tuck Jump", scheme: "1 x 5 each leg", note: "land 2 feet" },
+              { id: "w4d1-p2", name: "Single Leg Broad Jumps", scheme: "1 x 5 each leg", note: "land 2 feet" },
+              { id: "w4d1-p3", name: "Skater Jumps", scheme: "1 x 5 each leg", note: "1s pause at landing" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w4d1-s1a", name: "Goblet Squat", scheme: "3 x 8", note: "RPE 6 · 0|0|0 · HR 120" },
+              { id: "w4d1-s1b", name: "TKE (corrective)", scheme: "3 x 10" },
+              { id: "w4d1-s2a", name: "DB Bench Press", scheme: "3 x 8", note: "RPE 6 · 0|0|0 · HR 120" },
+              { id: "w4d1-s2b", name: "Band Pull Aparts (corrective)", scheme: "3 x 10" },
+              { id: "w4d1-s3a", name: "Pull Ups", scheme: "3 x 5", note: "RPE 6 · 0|0|0 · HR 120" },
+              { id: "w4d1-s3b", name: "Y,T,W's (corrective)", scheme: "3 x 10" },
+              { id: "w4d1-s4", name: "Farmer Walk", scheme: "4 x 45s", note: "RPE 6 · steady · HR 140–150" },
+            ]},
+          ],
+        },
+        {
+          day: 2,
+          focus: "Deload · Aerobic Capacity",
+          blocks: [
+            { name: "Aerobic Capacity", exercises: [
+              { id: "w4d2-a1", name: "LSD Running", scheme: "30 minutes", note: "HR 130–140 max" },
+            ]},
+          ],
+        },
+        {
+          day: 3,
+          focus: "Deload",
+          blocks: [
+            { name: "Plyometrics", exercises: [
+              { id: "w4d3-p1", name: "Pogo Jumps", scheme: "1 x 10s" },
+              { id: "w4d3-p2", name: "Squat Jumps", scheme: "1 x 10s" },
+              { id: "w4d3-p3", name: "Power Skips", scheme: "2 x 10", note: "1 height · 1 distance" },
+            ]},
+            { name: "Strength", exercises: [
+              { id: "w4d3-s1a", name: "Trap Bar Deadlift", scheme: "3 x 8", note: "RPE 6 · 0|0|0 · HR 120" },
+              { id: "w4d3-s1b", name: "Single Leg Hip Bridge (corrective)", scheme: "3 x 10 each leg" },
+              { id: "w4d3-s2a", name: "Floor Press", scheme: "3 x 8", note: "RPE 6 · 0|0|0 · HR 120" },
+              { id: "w4d3-s2b", name: "Kettlebell Halo (corrective)", scheme: "3 x 5 each side" },
+              { id: "w4d3-s3a", name: "Seal DB Row", scheme: "3 x 5", note: "RPE 6 · 0|0|0 · HR 120" },
+              { id: "w4d3-s3b", name: "Band Face Pulls (corrective)", scheme: "3 x 10" },
+              { id: "w4d3-s4", name: "Suitcase Carry", scheme: "4 x 45s", note: "RPE 6 · steady · HR 140–150" },
+              { id: "w4d3-s5", name: "Weighted Plank", scheme: "2 x 45s", note: "RPE 6" },
+            ]},
+          ],
+        },
+        {
+          day: 4,
+          focus: "Deload · Aerobic Capacity",
+          blocks: [
+            { name: "Aerobic Capacity", exercises: [
+              { id: "w4d4-a1", name: "LSD Running", scheme: "35 minute jog", note: "HR 120 max" },
+            ]},
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+// ====== HELPERS ======
+function parseSets(s){ var m=s.match(/^(\d+)\s*x/i); return m?parseInt(m[1],10):1; }
+function parseRpe(note){ if(!note) return null; var m=note.match(/RPE\s*(\d)(?:\s*[\u2013-]\s*(\d))?/i); if(!m) return null; return parseInt(m[2]||m[1],10); }
+function rpeText(rpe){ var map={6:"Easy \u2014 4+ reps left in the tank",7:"Moderate \u2014 leave 3 reps in reserve",8:"Hard \u2014 leave 2 reps, bar should slow",9:"Very hard \u2014 1 rep left, a real grind"}; return map[rpe]||("RPE "+rpe); }
+// Only return a duration when the SCHEME itself states a time. Rep schemes (4 x 8) return null.
+function parseDuration(s){ var sec=s.match(/x\s*(\d+)\s*s\b/i); if(sec) return parseInt(sec[1],10); var min=s.match(/(\d+)\s*minute/i); if(min) return parseInt(min[1],10)*60; return null; }
+function fmt(s){ var m=Math.floor(s/60),r=s%60; return m>0?(m+":"+String(r).padStart(2,"0")):(r+"s"); }
+function beep(){ try{ var C=window.AudioContext||window.webkitAudioContext; if(!C) return; var c=new C(),o=c.createOscillator(),g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.setValueAtTime(.3,c.currentTime); g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.4); o.start(); o.stop(c.currentTime+.4); }catch(e){} }
+function esc(t){ return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+
+// ====== PERSISTENT STATE (localStorage) ======
+var KEY="fightready_m1_v1";
+var state={ weekIdx:0, dayIdx:0, log:{}, weights:{}, showGuide:false };
+function load(){ try{ var raw=localStorage.getItem(KEY); if(raw){ var s=JSON.parse(raw); state.log=s.log||{}; state.weights=s.weights||{}; if(typeof s.weekIdx==="number") state.weekIdx=s.weekIdx; if(typeof s.dayIdx==="number") state.dayIdx=s.dayIdx; } }catch(e){} }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({log:state.log,weights:state.weights,weekIdx:state.weekIdx,dayIdx:state.dayIdx})); }catch(e){} }
+
+// ====== REST TIMER (between sets) ======
+var rest=0, restInt=null;
+function startRest(sec){ rest=sec; if(restInt) clearInterval(restInt); restInt=setInterval(function(){ rest--; if(rest<=0){ clearInterval(restInt); restInt=null; rest=0; beep(); } renderRest(); }, 1000); renderRest(); }
+function addRest(sec){ if(rest>0){ rest+=sec; renderRest(); } }
+function skipRest(){ rest=0; if(restInt){ clearInterval(restInt); restInt=null; } renderRest(); }
+
+// ====== EXERCISE TIMERS (per card, only timed exercises) ======
+var exTimers={}; // id -> {left,total,running,int}
+function toggleExTimer(id,total){
+  var t=exTimers[id]||(exTimers[id]={left:total,total:total,running:false,int:null});
+  if(t.running){ t.running=false; if(t.int){clearInterval(t.int);t.int=null;} }
+  else { t.running=true; t.int=setInterval(function(){ t.left--; if(t.left<=0){ t.running=false; clearInterval(t.int); t.int=null; t.left=t.total; beep(); } updateExTimer(id); }, 1000); }
+  updateExTimer(id);
+}
+function resetExTimer(id){ var t=exTimers[id]; if(!t) return; t.running=false; if(t.int){clearInterval(t.int);t.int=null;} t.left=t.total; updateExTimer(id); }
+function updateExTimer(id){
+  var t=exTimers[id]; if(!t) return;
+  var time=document.getElementById("ext-time-"+id); var btn=document.getElementById("ext-btn-"+id);
+  if(time) time.textContent=fmt(t.left);
+  if(btn){ btn.textContent=t.running?"\u275A\u275A Pause":"\u25B6 Start"; btn.className="exTimerBtn"+(t.running?" on":""); }
+}
+
+// ====== ACTIONS ======
+function setWeek(i){ state.weekIdx=i; state.dayIdx=0; save(); render(); }
+function setDay(i){ state.dayIdx=i; save(); render(); }
+function toggleGuide(){ state.showGuide=!state.showGuide; render(); }
+function tickSet(id,target){
+  var cur=(state.log[id]&&state.log[id].done)||0;
+  var next=cur>=target?0:cur+1;
+  state.log[id]=Object.assign({},state.log[id],{done:next});
+  if(next>0 && next<target) startRest(60); // rest fires when you finish a set, not on the last/reset
+  save(); render();
+}
+function setReps(id,v){ state.log[id]=Object.assign({},state.log[id],{reps:v}); save(); }
+function setNote(id,v){ state.log[id]=Object.assign({},state.log[id],{note:v}); save(); }
+function setWeight(name,v){ state.weights[name]=v; save(); var tag=document.getElementById("savedtag-"+cssId(name)); if(tag) tag.style.display=v?"block":"none"; }
+
+// ====== WEIGHT CALIBRATION ("Find my weight") ======
+// Open calibration sessions, keyed by exercise name. {testKg, rir, target}
+var calib={};
+// Lower-body / big compound lifts jump in bigger steps than upper-body
+function isLowerBody(name){ return /squat|deadlift|rdl|lunge|hip|goodmorning|glute|ham/i.test(name); }
+function repTarget(rpe){ return rpe?(10-rpe):3; } // RPE7 -> 3 reps in reserve, RPE8 -> 2, RPE9 -> 1
+function roundKg(k){ return Math.max(0, Math.round(k*2)/2); } // nearest 0.5kg
+
+function openCalib(name,rpe){ calib[name]={ testKg:state.weights[name]||"", rir:null, target:repTarget(rpe), rpe:rpe }; render(); }
+function closeCalib(name){ delete calib[name]; render(); }
+function setCalibKg(name,v){ if(calib[name]){ calib[name].testKg=v; } }
+function setRir(name,n){ if(calib[name]){ calib[name].rir=n; render(); } }
+
+// Verdict: compare reps-in-reserve you actually had vs the target. ~4% per rep off.
+function calibVerdict(name){
+  var c=calib[name]; if(!c) return null;
+  var kg=parseFloat(c.testKg); if(!kg||c.rir===null) return null;
+  var diff=c.rir - c.target; // +ve = too light (more reps left than wanted)
+  if(diff===0) return { type:"good", kg:roundKg(kg), msg:"Spot on. That's your working weight." };
+  var step=isLowerBody(name)?2.5:1.25; // smallest plate jumps typical in a full gym
+  // suggested new weight: ~4% per rep off, but never less than one plate jump
+  var pct=0.04*Math.abs(diff);
+  var delta=Math.max(step, roundKg(kg*pct));
+  if(diff>0){ // too light -> go up
+    return { type:"up", kg:roundKg(kg+delta), msg:"Too light - you had "+c.rir+" reps left, aim for "+c.target+". Go up to:" };
+  } else { // too heavy -> go down
+    return { type:"down", kg:roundKg(kg-delta), msg:"Too heavy - only "+c.rir+" rep"+(c.rir===1?"":"s")+" left, aim for "+c.target+". Drop to:" };
+  }
+}
+function acceptCalib(name){ var v=calibVerdict(name); if(v){ state.weights[name]=String(v.kg); save(); delete calib[name]; render(); } }
+function retestCalib(name){ var v=calibVerdict(name); if(v && calib[name]){ calib[name].testKg=String(v.kg); calib[name].rir=null; render(); } }
+function resetAll(){ if(confirm("Clear all logged sets, weights and notes? This cannot be undone.")){ state.log={}; state.weights={}; save(); render(); } }
+function cssId(s){ return s.replace(/[^a-zA-Z0-9]/g,"_"); }
+// Build a YouTube search link for an exercise demo. Strips "(corrective)", expands common abbreviations.
+function videoSearch(name){
+  var q=name.replace(/\(corrective\)/i,"").trim();
+  q=q.replace(/\bDB\b/g,"Dumbbell").replace(/\bMB\b/g,"Medicine Ball").replace(/\bRDL\b/g,"Romanian Deadlift").replace(/\bTKE\b/g,"Terminal Knee Extension").replace(/\bLSD\b/g,"Long Slow Distance").replace(/\bCARs\b/g,"Controlled Articular Rotations").replace(/\bY,T,W's\b/gi,"YTW raises").replace(/\bSerratus Ant\.\b/g,"Serratus Anterior");
+  return "https://www.youtube.com/results?search_query="+encodeURIComponent(q+" exercise form");
+}
+
+// ====== RENDER ======
+function renderRest(){
+  var bar=document.getElementById("restBar");
+  if(rest>0){
+    if(!bar){
+      bar=document.createElement("div"); bar.id="restBar"; bar.className="restBar"; document.body.appendChild(bar);
+    }
+    bar.innerHTML='<span class="restLabel">REST</span><span class="restTime" id="restTime">'+fmt(rest)+'</span>'+
+      '<button class="restAdd" onclick="addRest(15)">+15s</button>'+
+      '<button class="restSkip" onclick="skipRest()">Skip</button>';
+  } else if(bar){ bar.remove(); }
+}
+
+function render(){
+  var week=PROGRAM.weeks[state.weekIdx];
+  var day=week.days[state.dayIdx];
+  var allEx=[]; day.blocks.forEach(function(b){ b.exercises.forEach(function(e){ allEx.push(e); }); });
+  var totalSets=allEx.reduce(function(a,e){ return a+parseSets(e.scheme); },0);
+  var doneSets=allEx.reduce(function(a,e){ return a+((state.log[e.id]&&state.log[e.id].done)||0); },0);
+  var pct=totalSets?Math.round(doneSets/totalSets*100):0;
+
+  var h='';
+  // header
+  h+='<header>';
+  h+='<div class="brand"><b class="f">FIGHT</b><b class="r">READY</b></div>';
+  h+='<div class="subtitle">'+esc(PROGRAM.subtitle)+'</div>';
+  h+='<div class="headRow"><span class="hr">'+esc(PROGRAM.hrTarget)+'</span>';
+  h+='<button class="guideBtn" onclick="toggleGuide()">'+(state.showGuide?"Hide RPE guide":"What\'s RPE?")+'</button></div>';
+  if(state.showGuide){
+    h+='<div class="guidePanel"><div class="guideTitle">How hard should it feel?</div>';
+    var rows=[["RPE 6","Easy. Could do 4+ more reps. Warm-up / deload feel."],["RPE 7","Moderate. 3 more reps left in the tank."],["RPE 8","Hard. 2 more reps left. Bar slows a little."],["RPE 9","Very hard. 1 more rep left, maybe. A real grind."]];
+    rows.forEach(function(r){ h+='<div class="gRow"><span class="gKey">'+r[0]+'</span><span class="gVal">'+r[1]+'</span></div>'; });
+    h+='<div class="gTempo">Tempo like <b>6|0|0</b> = 6s lowering \u00b7 0s pause \u00b7 0s lifting. Slow and controlled.</div></div>';
+  }
+  h+='<div class="savedNote">\u2705 Your weights, reps and ticks save automatically on this device.</div>';
+  h+='</header>';
+
+  // week selector
+  h+='<div class="weekRow">';
+  PROGRAM.weeks.forEach(function(w,i){
+    h+='<button class="weekBtn'+(i===state.weekIdx?" active":"")+'" onclick="setWeek('+i+')"><span class="num">W'+w.week+'</span>'+(w.label?'<span class="lbl">'+esc(w.label)+'</span>':'')+'</button>';
+  });
+  h+='</div>';
+
+  // day selector
+  h+='<div class="dayRow">';
+  week.days.forEach(function(d,i){
+    h+='<button class="dayBtn'+(i===state.dayIdx?" active":"")+'" onclick="setDay('+i+')">Day '+d.day+'</button>';
+  });
+  h+='</div>';
+
+  // progress
+  h+='<div class="progWrap"><div class="progTop"><span class="progFocus">'+esc(day.focus)+'</span><span class="progPct">'+doneSets+'/'+totalSets+' sets \u00b7 '+pct+'%</span></div>';
+  h+='<div class="progTrack"><div class="progFill" style="width:'+pct+'%"></div></div></div>';
+
+  // blocks
+  h+='<main>';
+  day.blocks.forEach(function(block){
+    h+='<section class="block"><div class="blockHead">'+esc(block.name)+'</div>';
+    block.exercises.forEach(function(ex){
+      var target=parseSets(ex.scheme);
+      var entry=state.log[ex.id]||{};
+      var done=entry.done||0;
+      var complete=done>=target;
+      var rpe=parseRpe(ex.note);
+      var dur=parseDuration(ex.scheme);
+      var w=state.weights[ex.name]||"";
+      h+='<div class="card'+(complete?" done":"")+'">';
+      h+='<div class="cardTop"><div class="cardName">'+esc(ex.name)+'</div><div class="cardRight"><div class="cardScheme">'+esc(ex.scheme)+'</div><a class="watch" href="'+videoSearch(ex.name)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Watch</a></div></div>';
+      if(ex.note) h+='<div class="cardNote">'+esc(ex.note)+'</div>';
+      if(rpe) h+='<div class="rpeCue">'+esc(rpeText(rpe))+'</div>';
+      // set dots
+      h+='<div class="setRow">';
+      for(var i=0;i<target;i++){
+        var filled=i<done;
+        h+='<button class="dot'+(filled?" on":"")+'" onclick="tickSet(\''+ex.id+'\','+target+')" aria-label="Set '+(i+1)+'">'+(filled?"\u2713":(i+1))+'</button>';
+      }
+      if(complete) h+='<span class="doneTag">DONE</span>';
+      h+='</div>';
+      // exercise timer ONLY when the scheme gives a time
+      if(dur){
+        h+='<div class="exTimer">';
+        h+='<button class="exTimerBtn" id="ext-btn-'+ex.id+'" onclick="toggleExTimer(\''+ex.id+'\','+dur+')">\u25B6 Start</button>';
+        h+='<span class="exTimerTime" id="ext-time-'+ex.id+'">'+fmt(dur)+'</span>';
+        h+='<button class="exTimerReset" onclick="resetExTimer(\''+ex.id+'\')">Reset</button>';
+        h+='</div>';
+      }
+      // ── Find my weight: calibration for loaded lifts (those with an RPE target) ──
+      var isLoaded = !!rpe; // RPE cue = a weighted strength lift in this program
+      var locked = state.weights[ex.name];
+      var cal = calib[ex.name];
+      if(isLoaded){
+        if(cal){
+          var v=calibVerdict(ex.name);
+          h+='<div class="calib">';
+          h+='<div class="calibStep">Find my weight</div>';
+          h+='<div class="calibTitle">'+esc(ex.name)+' \u2014 target '+(target)+' reps at RPE '+rpe+'</div>';
+          h+='<div class="calibBody">Aim to finish your set with <b>'+cal.target+' good rep'+(cal.target===1?"":"s")+' still in the tank</b>. Pick a weight at the gym, do '+target+' reps, then tell me how many more you could have done.</div>';
+          h+='<div class="calibInpRow"><input class="calibInp" inputmode="decimal" placeholder="weight you tested" value="'+esc(cal.testKg)+'" oninput="setCalibKg(\''+esc(ex.name).replace(/'/g,"\\'")+'\',this.value)"><span class="calibUnit">kg</span></div>';
+          h+='<div class="calibBody">Reps you had left after the set:</div>';
+          h+='<div class="rirGrid">';
+          [0,1,2,3,4,5].forEach(function(n){
+            h+='<button class="rirBtn'+(cal.rir===n?" sel":"")+'" onclick="setRir(\''+esc(ex.name).replace(/'/g,"\\'")+'\','+n+')">'+(n===5?"5+":n)+'</button>';
+          });
+          h+='</div>';
+          if(v){
+            h+='<div class="calibVerdict '+v.type+'">'+esc(v.msg)+' <b>'+v.kg+'kg</b></div>';
+            h+='<div class="calibActions">';
+            if(v.type==="good"){
+              h+='<button class="calibPrimary" onclick="acceptCalib(\''+esc(ex.name).replace(/'/g,"\\'")+'\')">Lock in '+v.kg+'kg</button>';
+            } else {
+              h+='<button class="calibPrimary" onclick="retestCalib(\''+esc(ex.name).replace(/'/g,"\\'")+'\')">Use '+v.kg+'kg \u2192 retest</button>';
+              h+='<button class="calibGhost" onclick="acceptCalib(\''+esc(ex.name).replace(/'/g,"\\'")+'\')">Lock anyway</button>';
+            }
+            h+='</div>';
+          } else {
+            h+='<div class="calibActions"><button class="calibGhost" onclick="closeCalib(\''+esc(ex.name).replace(/'/g,"\\'")+'\')">Cancel</button></div>';
+          }
+          h+='</div>';
+        } else if(locked){
+          h+='<div class="lockedRow"><span class="lockedKg">'+esc(locked)+'kg</span><span class="lockedLbl">your working weight</span><button class="dialBtn" onclick="openCalib(\''+esc(ex.name).replace(/'/g,"\\'")+'\','+rpe+')">Dial in</button></div>';
+        } else {
+          h+='<button class="findBtn" onclick="openCalib(\''+esc(ex.name).replace(/'/g,"\\'")+'\','+rpe+')">\u2696\ufe0f Find my weight</button>';
+        }
+      }
+      // logging
+      h+='<div class="inputRow">';
+      if(!isLoaded){
+        h+='<div class="weightWrap">';
+        h+='<input class="inp" inputmode="decimal" placeholder="kg" value="'+esc(w)+'" oninput="setWeight(\''+esc(ex.name).replace(/'/g,"\\'")+'\',this.value)">';
+        h+='<span class="savedTag" id="savedtag-'+cssId(ex.name)+'" style="display:'+(w?"block":"none")+'">saved</span>';
+        h+='</div>';
+      }
+      h+='<input class="inp" placeholder="actual reps" value="'+esc(entry.reps||"")+'" oninput="setReps(\''+ex.id+'\',this.value)"></div>';
+      h+='<input class="noteInp" placeholder="note\u2026" value="'+esc(entry.note||"")+'" oninput="setNote(\''+ex.id+'\',this.value)">';
+      h+='</div>';
+    });
+    h+='</section>';
+  });
+  h+='<div class="footer">Tap a set to log it \u00b7 weight is remembered per exercise \u00b7 timers beep when done<button class="resetAll" onclick="resetAll()">Reset all data</button></div>';
+  h+='</main>';
+
+  document.getElementById("app").innerHTML=h;
+  // restore exercise timer displays after re-render
+  Object.keys(exTimers).forEach(function(id){ updateExTimer(id); });
+}
+
+load();
+render();
+renderRest();
+</script>
+</body>
+</html>
